@@ -65,7 +65,13 @@ export function StoreProvider({ children }) {
         const r = await loadState()
         if (!alive) return
         if (r) { rec.current = { id: r.id, updatedAt: r.updatedAt }; setS(r.data); setSync({ st: 'ok', at: new Date() }) }
-        else { const d = seed(); setS(d); stateRef.current = d; rec.current = await createState(d); setSync({ st: 'ok', at: new Date() }) }
+        else {
+          const d = seed(); setS(d); stateRef.current = d
+          rec.current = await createState(d)
+          const first = await loadState() // outra pessoa pode ter criado antes: adota o registro mais antigo
+          if (first && first.id !== rec.current.id && alive) { rec.current = { id: first.id, updatedAt: first.updatedAt }; setS(first.data) }
+          setSync({ st: 'ok', at: new Date() })
+        }
       } catch (e) {
         if (!alive) return
         setS(readLS(CACHE_KEY) || seed())

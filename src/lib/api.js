@@ -17,7 +17,9 @@ export async function loadState() {
   const list = await req(API_URL)
   const recs = (Array.isArray(list) ? list : []).filter(x => x.app === APP && x.data)
   if (!recs.length) return null
-  recs.sort((a, b) => (+b.updatedAt || 0) - (+a.updatedAt || 0))
+  // Sempre o registro mais antigo: se duas pessoas abrirem o app vazio ao mesmo tempo,
+  // todos passam a usar o mesmo registro (o duplicado é ignorado)
+  recs.sort((a, b) => +a.id - +b.id)
   return parse(recs[0])
 }
 export async function fetchState(id) { return parse(await req(`${API_URL}/${id}`)) }
